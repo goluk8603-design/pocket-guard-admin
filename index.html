@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PocketTouchGuard Admin</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 16px; background: #0f172a; color: #f8fafc; }
+    .card { background: #1e293b; padding: 24px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+    h1 { margin-top: 0; font-size: 1.4rem; }
+    .field { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; font-size: 0.9rem; color: #cbd5e1; }
+    input[type="number"], input[type="text"] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; box-sizing: border-box; }
+    .checkbox-row { display: flex; align-items: center; gap: 10px; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: bold; cursor: pointer; font-size: 1rem; }
+    button:hover { background: #16a34a; }
+    #status { margin-top: 12px; font-size: 0.9rem; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>PocketTouchGuard Live Control</h1>
+    <div class="field checkbox-row">
+      <input type="checkbox" id="enabled" />
+      <label for="enabled" style="margin:0;">App ON / OFF</label>
+    </div>
+    <div class="field">
+      <label for="lockDelayMs">Lock Delay (ms)</label>
+      <input type="number" id="lockDelayMs" value="1500" min="0" />
+    </div>
+    <div class="field">
+      <label for="unlockTapCount">Unlock Tap Count</label>
+      <input type="number" id="unlockTapCount" value="3" min="1" />
+    </div>
+    <div class="field">
+      <label for="noticeMessage">Notice Message</label>
+      <input type="text" id="noticeMessage" placeholder="Enter notice message..." />
+    </div>
+    <button id="saveBtn" onclick="saveSettings()">Save Settings</button>
+    <div id="status">Loading settings...</div>
+  </div>
+  <script>
+    const DB_URL = 'https://' + 'pockettouchguard-default-rtdb.asia-southeast1.firebasedatabase.app/settings.json';
+    async function loadSettings() {
+      const statusEl = document.getElementById('status');
+      try {
+        const res = await fetch(DB_URL, { method: 'GET' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data) {
+          document.getElementById('enabled').checked = Boolean(data.enabled);
+          if (data.lockDelayMs !== undefined) document.getElementById('lockDelayMs').value = data.lockDelayMs;
+          if (data.unlockTapCount !== undefined) document.getElementById('unlockTapCount').value = data.unlockTapCount;
+          if (data.noticeMessage !== undefined) document.getElementById('noticeMessage').value = data.noticeMessage;
+        }
+        statusEl.textContent = 'Settings loaded.';
+      } catch (err) {
+        statusEl.textContent = 'Load failed: ' + err.message;
+      }
+    }
+    async function saveSettings() {
+      const statusEl = document.getElementById('status');
+      statusEl.textContent = 'Saving...';
+      const payload = {
+        enabled: document.getElementById('enabled').checked,
+        lockDelayMs: Number(document.getElementById('lockDelayMs').value) || 1500,
+        unlockTapCount: Number(document.getElementById('unlockTapCount').value) || 3,
+        noticeMessage: document.getElementById('noticeMessage').value || ''
+      };
+      try {
+        const res = await fetch(DB_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        statusEl.textContent = 'Settings saved successfully!';
+      } catch (err) {
+        statusEl.textContent = 'Save failed: ' + err.message;
+      }
+    }
+    window.addEventListener('DOMContentLoaded', loadSettings);
+  </script>
+</body>
+</html>
